@@ -4,7 +4,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class BirdFamilyDemo : MonoBehaviour
 {
-    private enum Phase { Briefing, Flying, Paused, Arriving, Complete }
+    private enum Phase { Briefing, Placing, Flying, Paused, Arriving, Complete }
 
     [SerializeField] private GameObject motherPrefab;
     [SerializeField] private GameObject chickPrefab;
@@ -41,7 +41,10 @@ public sealed class BirdFamilyDemo : MonoBehaviour
     private readonly bool[] rescued = new bool[Perches.Length];
 
     private Phase phase;
+    private Phase pausedPhase;
     private Camera view;
+    private BirdFamilyAR room;
+    private Transform course;
     private DemoHud hud;
     private DemoMeadow meadow;
     private Bird mother;
@@ -55,6 +58,7 @@ public sealed class BirdFamilyDemo : MonoBehaviour
     private float runTime;
     private float arrivalTime;
     private float animationTime;
+    private float placementNoticeUntil;
 
     private void Awake()
     {
@@ -67,11 +71,16 @@ public sealed class BirdFamilyDemo : MonoBehaviour
 
 #if UNITY_IOS && !UNITY_EDITOR
         Application.targetFrameRate = 60;
-#endif
+        room = new BirdFamilyAR(transform);
+        view = room.View;
+#else
         CreateCamera();
+#endif
+        course = new GameObject("Flight course").transform;
+        course.SetParent(transform, false);
         meadow = new GameObject("The meadow").AddComponent<DemoMeadow>();
-        meadow.transform.SetParent(transform, false);
-        meadow.Build(Home, Perches);
+        meadow.transform.SetParent(course, false);
+        meadow.Build(Home, Perches, room != null);
 
         Sprite shadow = MakeGroundSprite(false);
         mother = CreateBird(motherPrefab, "Mother bird", 1.75f, shadow);
@@ -81,15 +90,42 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         destinationMarker = CreateGroundSprite("Flight destination", MakeGroundSprite(true), 0.7f);
         CreateSounds();
         hud = gameObject.AddComponent<DemoHud>();
-        hud.Build(BeginRun, PauseRun, ResumeRun, BeginRun, ParTime);
+        hud.Build(BeginRun, PauseRun, ResumeRun, BeginRun, ParTime, room != null ? (System.Action)PlaceNest : null);
         ResetCourse();
+        course.gameObject.SetActive(room == null);
         phase = Phase.Briefing;
         hud.ShowBriefing();
     }
 
     private void Update()
     {
-        FrameCourse();
+        if (room == null)
+            FrameCourse();
+
+        if (phase == Phase.Placing)
+        {
+            UpdatePlacement();
+            return;
+        }
+
+        if (room != null && phase != Phase.Briefing)
+        {
+            if (!room.HasNest)
+            {
+                PlaceNest();
+                return;
+            }
+
+            bool tracking = room.Tracking;
+            course.gameObject.SetActive(tracking);
+            if (tracking)
+                room.UpdateCoursePose(course, Home);
+            else if (phase == Phase.Flying || phase == Phase.Arriving)
+            {
+                hud.SetFlightHint(runTime == 0f ? "Hold steady to anchor the nest." : "Tracking paused. Move slowly.");
+                return;
+            }
+        }
         if (phase == Phase.Briefing)
         {
             if (Input.GetKeyDown(KeyCode.Space))
@@ -125,6 +161,8 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         }
 
         Fly(Time.deltaTime);
+        if (room != null && phase == Phase.Flying)
+            UpdateRoomHint();
     }
 
     private void ResetCourse()
@@ -154,17 +192,81 @@ public sealed class BirdFamilyDemo : MonoBehaviour
 
     private void BeginRun()
     {
+        if (room != null && !room.HasNest)
+        {
+            PlaceNest();
+            return;
+        }
+
         ResetCourse();
         phase = Phase.Flying;
         hud.ClearNotification();
         hud.ShowRun();
     }
 
-    private void PauseRun()
+    private void PlaceNest()
     {
-        if (phase != Phase.Flying)
+        room.RemoveNest();
+        course.gameObject.SetActive(false);
+        phase = Phase.Placing;
+        placementNoticeUntil = 0f;
+        hud.ShowPlacement(room.PlacementInstructions);
+    }
+
+    private void UpdatePlacement()
+    {
+        if (Time.unscaledTime >= placementNoticeUntil)
+            hud.SetPlacementMessage(room.PlacementInstructions);
+
+        if (!TryReadPointer(out Vector2 pointer) || hud.IsPointerOverControl(pointer))
             return;
 
+        if (room.TryPlace(pointer, course, Home, BoardWidth, BoardDepth, out string guidance))
+            BeginRun();
+        else
+        {
+            placementNoticeUntil = Time.unscaledTime + 2.5f;
+            hud.SetPlacementMessage(guidance);
+        }
+    }
+
+    private void UpdateRoomHint()
+    {
+        bool returning = flock.Count == chicks.Length;
+        Vector3 target = Home;
+        float closest = float.PositiveInfinity;
+        for (int i = 0; i < chicks.Length; i++)
+        {
+            if (rescued[i])
+                continue;
+            float distance = (chicks[i].Position - mother.Position).sqrMagnitude;
+            if (distance >= closest)
+                continue;
+            target = chicks[i].Position;
+            closest = distance;
+        }
+
+        Vector3 point = view.WorldToViewportPoint(course.TransformPoint(target + Vector3.up * FlightHeight));
+        bool visible = point.z > 0f && point.x >= 0.06f && point.x <= 0.94f &&
+            point.y >= 0.10f && point.y <= 0.90f;
+        if (visible)
+            hud.SetFlightHint(returning ? "Tap the nest to bring everyone home." : "Tap a chick to fly toward it.");
+        else if (point.z <= 0f || point.x < 0.06f || point.x > 0.94f)
+        {
+            bool left = (point.x < 0.5f) == (point.z > 0f);
+            hud.SetFlightHint(left ? (returning ? "Pan left for the nest." : "Pan left to find a chick.")
+                : (returning ? "Pan right for the nest." : "Pan right to find a chick."));
+        }
+        else
+            hud.SetFlightHint(point.y < 0.10f ? "Tilt the phone down." : "Tilt the phone up.");
+    }
+
+    private void PauseRun()
+    {
+        if (phase != Phase.Flying && phase != Phase.Arriving)
+            return;
+
+        pausedPhase = phase;
         phase = Phase.Paused;
         hud.ShowPause();
     }
@@ -174,7 +276,7 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         if (phase != Phase.Paused)
             return;
 
-        phase = Phase.Flying;
+        phase = pausedPhase;
         hud.ShowRun();
     }
 
@@ -223,7 +325,7 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         {
             float pulse = 0.72f + 0.15f * Mathf.Sin(animationTime * 7f);
             destinationMarker.transform.localScale = Vector3.one * pulse;
-            destinationMarker.transform.position = destination + Vector3.up * 0.07f;
+            destinationMarker.transform.localPosition = destination + Vector3.up * 0.07f;
         }
 
         RecruitNearbyChicks();
@@ -251,24 +353,23 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         return Vector3.ClampMagnitude(new Vector3(x, 0f, z), 1f);
     }
 
-    private void ReadPointer()
+    private static bool TryReadPointer(out Vector2 pointer)
     {
-        Vector2 pointer;
         if (Input.touchCount > 0)
         {
             Touch touch = Input.GetTouch(0);
-            if (touch.phase != TouchPhase.Began)
-                return;
             pointer = touch.position;
-        }
-        else
-        {
-            if (!Input.GetMouseButtonDown(0))
-                return;
-            pointer = Input.mousePosition;
+            return touch.phase == TouchPhase.Began;
         }
 
-        SetPointerDestination(pointer);
+        pointer = Input.mousePosition;
+        return Input.GetMouseButtonDown(0);
+    }
+
+    private void ReadPointer()
+    {
+        if (TryReadPointer(out Vector2 pointer))
+            SetPointerDestination(pointer);
     }
 
     private void SetPointerDestination(Vector2 pointer)
@@ -276,27 +377,51 @@ public sealed class BirdFamilyDemo : MonoBehaviour
         if (phase != Phase.Flying || hud.IsPointerOverControl(pointer))
             return;
 
-        Ray ray = view.ScreenPointToRay(pointer);
-        Plane ground = new Plane(Vector3.up, Vector3.zero);
-        if (!ground.Raycast(ray, out float distance))
-            return;
-
-        destination = ConstrainToCourse(ray.GetPoint(distance));
-        float snapRadius = 0.66f * view.pixelHeight / (view.orthographicSize * 2f);
+        bool snapped = false;
+        float nearestTap = float.PositiveInfinity;
+        Vector3 nextDestination = Home;
         for (int i = 0; i < chicks.Length; i++)
         {
-            if (!rescued[i] && Vector2.Distance(pointer, view.WorldToScreenPoint(chicks[i].Pivot.position)) <= snapRadius)
+            if (!rescued[i] && TrySnap(pointer, chicks[i].Pivot.position, 0.66f, ref nearestTap))
             {
-                destination = Perches[i];
-                break;
+                nextDestination = Perches[i];
+                snapped = true;
             }
         }
 
         if (flock.Count == chicks.Length &&
-            Vector2.Distance(pointer, view.WorldToScreenPoint(Home + Vector3.up * 0.4f)) <= snapRadius * 1.5f)
-            destination = Home;
+            TrySnap(pointer, course.TransformPoint(Home + Vector3.up * 0.4f), 1.0f, ref nearestTap))
+            snapped = true;
 
+        if (!snapped)
+        {
+            Ray ray = view.ScreenPointToRay(pointer);
+            Plane ground = new Plane(course.up, course.position);
+            if (!ground.Raycast(ray, out float distance))
+                return;
+
+            Vector3 local = course.InverseTransformPoint(ray.GetPoint(distance));
+            if (room != null && (Mathf.Abs(local.x) > BoardWidth || Mathf.Abs(local.z) > BoardDepth))
+                return;
+            nextDestination = ConstrainToCourse(local);
+        }
+
+        destination = nextDestination;
         hasDestination = true;
+    }
+
+    private bool TrySnap(Vector2 pointer, Vector3 world, float radius, ref float nearestTap)
+    {
+        Vector3 screen = view.WorldToScreenPoint(world);
+        if (screen.z <= view.nearClipPlane)
+            return false;
+        Vector3 edge = view.WorldToScreenPoint(world + view.transform.right * (radius * course.localScale.x));
+        float pixelRadius = Mathf.Max(Mathf.Abs(edge.x - screen.x), view.pixelHeight * 0.026f);
+        float distance = (pointer - (Vector2)screen).sqrMagnitude;
+        if (distance > pixelRadius * pixelRadius || distance >= nearestTap)
+            return false;
+        nearestTap = distance;
+        return true;
     }
 
     private static Vector3 ConstrainToCourse(Vector3 position)
@@ -386,18 +511,18 @@ public sealed class BirdFamilyDemo : MonoBehaviour
     {
         float bob = Mathf.Sin(animationTime * 4.5f + offset);
         float bank = Mathf.Sin(animationTime * 3.1f + offset);
-        bird.Pivot.position = bird.Position + Vector3.up * (FlightHeight + bob * 0.10f);
+        bird.Pivot.localPosition = bird.Position + Vector3.up * (FlightHeight + bob * 0.10f);
         Quaternion turn = Quaternion.LookRotation(bird.Heading) * Quaternion.Euler(0f, 0f, bank * 6f);
-        bird.Pivot.rotation = resetRotation ? turn :
-            Quaternion.Slerp(bird.Pivot.rotation, turn, 1f - Mathf.Exp(-9f * deltaTime));
-        bird.Shadow.transform.position = bird.Position + Vector3.up * 0.023f;
+        bird.Pivot.localRotation = resetRotation ? turn :
+            Quaternion.Slerp(bird.Pivot.localRotation, turn, 1f - Mathf.Exp(-9f * deltaTime));
+        bird.Shadow.transform.localPosition = bird.Position + Vector3.up * 0.023f;
         bird.Shadow.color = new Color(0.05f, 0.13f, 0.12f, 0.42f - bob * 0.05f);
     }
 
     private Bird CreateBird(GameObject prefab, string label, float size, Sprite shadow)
     {
         Transform pivot = new GameObject(label).transform;
-        pivot.SetParent(transform, false);
+        pivot.SetParent(course, false);
         GameObject model = Instantiate(prefab, pivot);
         model.name = "Bird model";
 
@@ -436,7 +561,7 @@ public sealed class BirdFamilyDemo : MonoBehaviour
     private SpriteRenderer CreateGroundSprite(string label, Sprite sprite, float size)
     {
         GameObject marker = new GameObject(label);
-        marker.transform.SetParent(transform, false);
+        marker.transform.SetParent(course, false);
         marker.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         marker.transform.localScale = Vector3.one * size;
         SpriteRenderer renderer = marker.AddComponent<SpriteRenderer>();

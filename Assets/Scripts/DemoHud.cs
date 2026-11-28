@@ -40,6 +40,7 @@ public sealed class DemoHud : MonoBehaviour
     private RectTransform briefing;
     private RectTransform paused;
     private RectTransform results;
+    private RectTransform placement;
     private CanvasGroup runGroup;
     private CanvasGroup toastGroup;
     private Text toast;
@@ -47,6 +48,7 @@ public sealed class DemoHud : MonoBehaviour
     private Text count;
     private Text timer;
     private Text hint;
+    private Text placementMessage;
     private Text pauseSummary;
     private Text finalTime;
     private Text parStatus;
@@ -59,8 +61,9 @@ public sealed class DemoHud : MonoBehaviour
     private Rect previousSafeArea;
     private Vector2Int previousScreenSize;
 
-    public void Build(Action play, Action pause, Action resume, Action restart, float parTime)
+    public void Build(Action play, Action pause, Action resume, Action restart, float parTime, Action moveNest)
     {
+        bool roomPlay = moveNest != null;
 #if UNITY_2022_2_OR_NEWER
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 #else
@@ -112,7 +115,16 @@ public sealed class DemoHud : MonoBehaviour
 
         run = Stretch("Flight HUD", canvas.transform);
         runGroup = run.gameObject.AddComponent<CanvasGroup>();
-        BuildFlightHud(pause);
+        BuildFlightHud(pause, roomPlay);
+
+        placement = Stretch("Placement HUD", canvas.transform);
+        if (roomPlay)
+        {
+            RectTransform card = Card("Surface scan", placement, BottomCenter, 0, 28, 540, 101, true);
+            Icon("Nest", card, 22, -23, 42, nest, Gold);
+            Label("Placement title", card, 78, -12, 440, 31, "Place the nest", 25, Cream, FontStyle.Bold);
+            placementMessage = Label("Surface instructions", card, 78, -43, 439, 47, "", 18, Muted);
+        }
 
         modal = Stretch("Menu layer", canvas.transform);
         FullImage("Meadow shade", modal, new Color32(6, 23, 23, 102));
@@ -125,11 +137,11 @@ public sealed class DemoHud : MonoBehaviour
 
         modalContent = Stretch("Safe menu content", modal);
         briefing = CreateCard("Flight briefing", modalContent, 430, Application.isMobilePlatform ? 502 : 476);
-        BuildBriefing(briefing, play, parTime);
-        paused = CreateCard("Pause menu", modalContent, 430, Application.isMobilePlatform ? 408 : 370);
-        BuildPause(paused, resume, restart);
-        results = CreateCard("Flight results", modalContent, 430, Application.isMobilePlatform ? 430 : 404, true);
-        BuildResults(results, restart);
+        BuildBriefing(briefing, play, parTime, roomPlay);
+        paused = CreateCard("Pause menu", modalContent, 430, roomPlay ? 496 : 370);
+        BuildPause(paused, resume, restart, moveNest);
+        results = CreateCard("Flight results", modalContent, 430, roomPlay ? 520 : 404, true);
+        BuildResults(results, restart, moveNest);
 
         ApplySafeArea();
         UpdateRun(0, chickSlots.Length, 0f, false);
@@ -144,11 +156,33 @@ public sealed class DemoHud : MonoBehaviour
 
     public void ShowRun()
     {
+        placement.gameObject.SetActive(false);
         modal.gameObject.SetActive(false);
         run.gameObject.SetActive(true);
         runGroup.alpha = 1f;
         runGroup.blocksRaycasts = true;
         EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    public void ShowPlacement(string message)
+    {
+        modal.gameObject.SetActive(false);
+        run.gameObject.SetActive(false);
+        placement.gameObject.SetActive(true);
+        SetPlacementMessage(message);
+        EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    public void SetPlacementMessage(string message)
+    {
+        if (placementMessage.text != message)
+            placementMessage.text = message;
+    }
+
+    public void SetFlightHint(string message)
+    {
+        if (hint.text != message)
+            hint.text = message;
     }
 
     public void ShowPause()
@@ -231,7 +265,7 @@ public sealed class DemoHud : MonoBehaviour
         toastGroup.alpha = Mathf.Clamp01(toastRemaining / 0.45f);
     }
 
-    private void BuildFlightHud(Action pause)
+    private void BuildFlightHud(Action pause, bool roomPlay)
     {
         RectTransform mission = Card("Mission tracker", run, TopLeft, 28, -26, 344, 116);
         Label("Mission name", mission, 19, -12, 202, 20, "THE WAY HOME", 13, Muted, FontStyle.Bold);
@@ -257,7 +291,7 @@ public sealed class DemoHud : MonoBehaviour
 
         RectTransform guidance = Card("Flight guidance", run, BottomLeft, 28, 26, 350, 64);
         Label("Steering controls", guidance, 15, -7, 325, 20,
-            Application.isMobilePlatform ? "TAP THE MEADOW TO STEER" : "CLICK TO STEER     •     WASD / ARROWS",
+            roomPlay ? "TAP TO STEER" : "CLICK TO STEER     •     WASD / ARROWS",
             12, Gold, FontStyle.Bold);
         hint = Label("Flight tip", guidance, 15, -29, 325, 24, "", 15, Cream);
 
@@ -269,27 +303,27 @@ public sealed class DemoHud : MonoBehaviour
         toast = Label("Notification text", notice, 8, 0, 360, 45, "", 15, Cream, FontStyle.Bold, TextAnchor.MiddleCenter);
     }
 
-    private void BuildBriefing(RectTransform parent, Action play, float parTime)
+    private void BuildBriefing(RectTransform parent, Action play, float parTime, bool roomPlay)
     {
         Icon("Feather", parent, 24, -25, 34, feather, Gold);
         Label("Mission name", parent, 67, -26, 329, 28, "THE WAY HOME", 14, Gold, FontStyle.Bold);
         Label("Game title", parent, 24, -59, 382, 75, "Bird Family", 56, Cream, FontStyle.Bold);
         Label("Opening line", parent, 26, -139, 370, 44,
-            "Five chicks are scattered across the meadow.", 19, Cream);
+            roomPlay ? "Give five lost chicks a home in your room." : "Five chicks are scattered across the meadow.", 19, Cream);
 
         Fill("Divider", parent, TopLeft, 26, -198, 378, 1, Edge, false);
         ObjectiveRow(parent, -211, chick, "Gather the flock", "Fly near all five chicks. They'll follow you.");
         ObjectiveRow(parent, -269, nest, "Bring everyone home", "Lead the flock back to the glowing nest.");
 
         Label("Controls", parent, 26, -337, 380, 21,
-            Application.isMobilePlatform ? "Tap the meadow to steer." : "Click to steer. WASD or arrows also work.",
+            roomPlay ? "Scan a floor or tabletop to start." : "Click to steer. WASD or arrows also work.",
             14, Muted);
-        TextButton(parent, -376, "Take flight", Gold, Ink, play, Application.isMobilePlatform ? null : "SPACE");
+        TextButton(parent, -376, roomPlay ? "Set up the room" : "Take flight", Gold, Ink, play, roomPlay ? null : "SPACE");
         Label("Timing objective", parent, 26, Application.isMobilePlatform ? -464 : -438, 376, 20,
             $"For a quick flight, aim for {parTime:0.#} seconds.", 13, Muted);
     }
 
-    private void BuildPause(RectTransform parent, Action resume, Action restart)
+    private void BuildPause(RectTransform parent, Action resume, Action restart, Action moveNest)
     {
         Icon("Feather", parent, 24, -25, 32, feather, Gold);
         Label("Pause title", parent, 24, -65, 380, 66, "Flight paused", 44, Cream, FontStyle.Bold);
@@ -297,9 +331,11 @@ public sealed class DemoHud : MonoBehaviour
         Fill("Divider", parent, TopLeft, 26, -188, 378, 1, Edge, false);
         TextButton(parent, -212, "Resume flight", Gold, Ink, resume, Application.isMobilePlatform ? null : "ESC");
         TextButton(parent, Application.isMobilePlatform ? -302 : -283, "Restart flight", Well, Cream, restart);
+        if (moveNest != null)
+            TextButton(parent, -392, "Move nest", Well, Cream, moveNest);
     }
 
-    private void BuildResults(RectTransform parent, Action restart)
+    private void BuildResults(RectTransform parent, Action restart, Action moveNest)
     {
         Icon("Nest", parent, 24, -24, 37, nest, Gold);
         Label("Result title", parent, 24, -65, 380, 64, "Flock reunited", 44, Cream, FontStyle.Bold);
@@ -313,6 +349,8 @@ public sealed class DemoHud : MonoBehaviour
         parGoal = Label("Target time", target, 12, -29, 160, 38, "", 29, Cream, FontStyle.Bold);
         parStatus = Label("Target result", parent, 26, -271, 378, 25, "", 15, Muted);
         TextButton(parent, -325, "Fly again", Gold, Ink, restart);
+        if (moveNest != null)
+            TextButton(parent, -415, "Move nest", Well, Cream, moveNest);
     }
 
     private void ObjectiveRow(RectTransform parent, int y, Sprite symbol, string title, string details)
@@ -362,6 +400,7 @@ public sealed class DemoHud : MonoBehaviour
 
     private void OpenMenu(RectTransform page, bool showFlightHud)
     {
+        placement.gameObject.SetActive(false);
         run.gameObject.SetActive(showFlightHud);
         runGroup.alpha = 0.45f;
         runGroup.blocksRaycasts = false;
@@ -383,10 +422,11 @@ public sealed class DemoHud : MonoBehaviour
 
         Vector2 minimum = new Vector2(safeArea.xMin / screenSize.x, safeArea.yMin / screenSize.y);
         Vector2 maximum = new Vector2(safeArea.xMax / screenSize.x, safeArea.yMax / screenSize.y);
-        run.anchorMin = modalContent.anchorMin = minimum;
-        run.anchorMax = modalContent.anchorMax = maximum;
+        run.anchorMin = modalContent.anchorMin = placement.anchorMin = minimum;
+        run.anchorMax = modalContent.anchorMax = placement.anchorMax = maximum;
         run.offsetMin = run.offsetMax = Vector2.zero;
         modalContent.offsetMin = modalContent.offsetMax = Vector2.zero;
+        placement.offsetMin = placement.offsetMax = Vector2.zero;
         previousSafeArea = safeArea;
         previousScreenSize = screenSize;
     }
@@ -398,12 +438,13 @@ public sealed class DemoHud : MonoBehaviour
         return card;
     }
 
-    private RectTransform Card(string name, Transform parent, Vector2 anchor, float x, float y, float width, float height)
+    private RectTransform Card(string name, Transform parent, Vector2 anchor, float x, float y,
+        float width, float height, bool blocksPointer = false)
     {
         Image borderImage = Fill(name, parent, anchor, x, y, width, height, Edge);
         borderImage.fillCenter = false;
         RectTransform border = borderImage.rectTransform;
-        Fill("Panel surface", border, TopLeft, 1, -1, width - 2, height - 2, Panel);
+        Fill("Panel surface", border, TopLeft, 1, -1, width - 2, height - 2, Panel).raycastTarget = blocksPointer;
         return border;
     }
 

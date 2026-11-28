@@ -28,16 +28,19 @@ public sealed class DemoMeadow : MonoBehaviour
     private GameObject homeSignal;
     private Transform homePulse;
 
-    public void Build(Vector3 home, Vector3[] chicks)
+    public void Build(Vector3 home, Vector3[] chicks, bool useRealSurface)
     {
         random = new System.Random(48931);
         CreateMaterials();
         CreateLighting();
 
         var meadow = new Batch(Palette.Length);
-        AddTerrain(meadow);
-        AddRiver(meadow);
-        AddPlants(meadow, home, chicks);
+        if (!useRealSurface)
+        {
+            AddTerrain(meadow);
+            AddRiver(meadow);
+            AddPlants(meadow, home, chicks);
+        }
         AddNest(meadow, OnGround(home));
 
         chickSignals = new GameObject[chicks.Length];

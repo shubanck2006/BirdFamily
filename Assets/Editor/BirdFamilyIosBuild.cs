@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.XR.Management;
 using UnityEngine;
+using UnityEngine.XR.ARKit;
 
 internal static class BirdFamilyIosBuild
 {
@@ -25,12 +27,18 @@ internal static class BirdFamilyIosBuild
             return;
         }
 
+        var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.iOS);
+        if (xr == null || !xr.InitManagerOnStart || xr.AssignedSettings == null ||
+            !xr.AssignedSettings.activeLoaders.Any(loader => loader is ARKitLoader))
+        {
+            ReportSetup("In Project Settings > XR Plug-in Management > iOS, enable ARKit and Initialize XR on Startup.");
+            return;
+        }
+
         string root = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds", "iOS");
         Directory.CreateDirectory(root);
         string output = Path.Combine(root, "BirdFamily-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
 
-        var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.iOS);
-        bool initializeXr = xr != null && xr.InitManagerOnStart;
         UIOrientation orientation = PlayerSettings.defaultInterfaceOrientation;
         bool allowPortrait = PlayerSettings.allowedAutorotateToPortrait;
         bool allowUpsideDown = PlayerSettings.allowedAutorotateToPortraitUpsideDown;
@@ -38,8 +46,6 @@ internal static class BirdFamilyIosBuild
         bool allowRight = PlayerSettings.allowedAutorotateToLandscapeRight;
         try
         {
-            if (xr != null)
-                xr.InitManagerOnStart = false;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -62,8 +68,6 @@ internal static class BirdFamilyIosBuild
         }
         finally
         {
-            if (xr != null)
-                xr.InitManagerOnStart = initializeXr;
             PlayerSettings.defaultInterfaceOrientation = orientation;
             PlayerSettings.allowedAutorotateToPortrait = allowPortrait;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = allowUpsideDown;

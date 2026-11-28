@@ -1,13 +1,14 @@
 # Bird Family · The Way Home
 
-Guide a mother bird across a low-poly meadow, gather five chicks, and bring the flock back to the glowing nest. The HUD tracks the current objective and your flight time. Finish within 22 seconds to meet the optional time goal.
+Bird Family is a rear-camera AR game on iPhone and iPad. Place a nest on a real floor or tabletop, guide the mother bird to gather five chicks, and bring the flock home. The HUD tracks the objective and flight time. Finish within 22 seconds to meet the optional time goal. The desktop edition plays the same mission in a low-poly meadow.
 
 ## Download and play
 
-1. Install **Unity Hub** and **Unity 2021.1.17f1**. [Get this editor version from Unity](https://unity.com/releases/editor/whats-new/2021.1.17f1).
-2. Select **Code → Download ZIP**, then extract the ZIP. [Download project ZIP](https://github.com/shubanck2006/BirdFamily/archive/refs/heads/main.zip)
-3. In Unity Hub, select **Projects → Add → Add project from disk** and choose the extracted folder that contains `Assets`, `Packages`, and `ProjectSettings`. Open the project and let Unity finish importing it.
-4. In Unity’s **Project** panel, open **Assets → Scenes → TheWayHome**. Press **Play**, then select **Take flight**.
+**[Download Bird Family (Unity project ZIP)](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-Unity-Project.zip)**
+
+1. Extract the ZIP. Install **Unity 2021.1.17f1** through Unity Hub if needed. [Unity download](https://unity.com/releases/editor/whats-new/2021.1.17f1)
+2. In Unity Hub, choose **Projects → Add → Add project from disk**. Select the extracted **BirdFamily** folder and open it.
+3. In Unity’s **Project** panel, double-click **Assets → Scenes → TheWayHome**. Press **Play**, then click **Take flight**.
 
 Click or tap a point in the meadow to fly there. On a keyboard, use **WASD** or **the arrow keys** to steer directly, **Space** to start, and **Esc** to pause or resume.
 
@@ -25,6 +26,7 @@ Open **File → Build Settings**, choose **PC, Mac & Linux Standalone**, and sel
 
 1. Add **iOS Build Support** for this Unity editor in Unity Hub. In Unity, open **File → Build Settings**, select **iOS**, and click **Switch Platform**.
 2. Choose **Bird Family → Export iOS Demo**. The exported Xcode project appears under `Builds/iOS`.
-3. On a Mac, open `Unity-iPhone.xcodeproj` in Xcode. Choose your signing team, select your connected iPhone or iPad, and press **Run**. Launch **BirdFamily** on the device and tap the meadow to steer.
+3. On a Mac, open `Unity-iPhone.xcodeproj` in Xcode. Choose your signing team, select your connected ARKit-capable iPhone or iPad, and press **Run**.
+4. Launch **BirdFamily** and allow camera access. Tap **Set up the room**, sweep the camera slowly over a clear floor or tabletop, and tap the surface to place the nest. Tap chicks or points on the surface to steer. When all five chicks join, tap the glowing nest to bring them home.
 
 [Detailed device signing steps and the original AR scene](DEMO.md)
