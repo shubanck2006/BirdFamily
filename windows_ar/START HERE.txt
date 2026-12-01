@@ -1,0 +1,16 @@
+BIRD FAMILY | THE WAY HOME
+Windows Webcam AR
+
+1. Extract this ZIP and open BirdFamily-AR.exe.
+2. Choose Cedar Hollow, Riverbend, or Sunset Ridge from the title screen.
+3. Click Practice to play immediately, or print "Print AR Marker.pdf" at Actual size (100%) and click Play webcam AR.
+4. Aim the webcam at the marker from about 40-70 cm away. Keep the whole marker visible.
+5. Click chicks or use WASD or the arrow keys. Gather the flock and lead it back to the glowing nest.
+
+Riverbend has blue wind rings that speed you up.
+Sunset Ridge has roaming chicks. Click a chick to follow it.
+Esc pauses. C switches cameras. Personal bests are saved on this PC.
+
+If the camera is unavailable, close apps that are using it and allow desktop
+apps to access your camera in Windows Settings > Privacy & security > Camera.
+Keep the _internal folder beside the EXE.

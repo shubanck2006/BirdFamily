@@ -2,9 +2,11 @@
 
 Lead the mother bird to gather five chicks, then bring the flock back to the glowing nest. The iOS edition anchors the course to a real floor or tabletop through the rear camera. On desktop, the same mission takes place in a meadow. The 22-second time goal is optional.
 
+For the portable Windows webcam build and the one-command editor walkthrough, see the [main README](README.md).
+
 ## Play in Unity
 
-Open this folder as a project in Unity **2021.1.17f1**. Open **Assets → Scenes → TheWayHome** and press **Play**. This is the default scene for new player builds. [Unity 2021.1.17f1 download](https://unity.com/releases/editor/whats-new/2021.1.17f1)
+Open this folder as a project in Unity **2021.3.45f2**. Open **Assets → Scenes → TheWayHome** and press **Play**. This is the default scene for new player builds. [Unity 2021.3.45f2 download](https://unity.com/releases/editor/whats-new/2021.3.45f2)
 
 - Click or tap the meadow to fly to a point. On a keyboard, use WASD or the arrow keys to steer directly.
 - Fly near each chick to recruit it. The objective changes when the fifth chick joins.
@@ -17,7 +19,7 @@ Open this folder as a project in Unity **2021.1.17f1**. Open **Assets → Scenes
 3. On a Mac with Xcode, open **Unity-iPhone.xcodeproj**. Select the **Unity-iPhone** target, open **Signing & Capabilities**, enable **Automatically manage signing**, and choose your team. If Xcode reports that the bundle identifier is unavailable, change it to one your team can use.
 4. Connect and unlock an ARKit-capable device, select it as the run destination in Xcode, and press **Run**. Accept the trust and Developer Mode prompts if your device requests them.
 
-Windows can export the Xcode project. Signing and installing it on a device require Xcode on a Mac. See [Unity’s iOS build process](https://docs.unity3d.com/2021.1/Documentation/Manual/iphone-BuildProcess.html) and [Apple’s device setup](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
+Windows can export the Xcode project. Signing and installing it on a device require Xcode on a Mac. See [Unity’s iOS build process](https://docs.unity3d.com/2021.3/Documentation/Manual/iphone-BuildProcess.html) and [Apple’s device setup](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
 
 ## Play the room mission
 
