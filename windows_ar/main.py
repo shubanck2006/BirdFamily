@@ -1,4 +1,4 @@
-"""Bird Family's standalone webcam game for Windows."""
+"""Bird Family's standalone desktop webcam game."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ FLIGHT_SPEED = 0.155
 PICKUP_RADIUS = 0.038
 HOME_RADIUS = 0.042
 WIND_RADIUS = 0.044
+MACOS = sys.platform == "darwin"
 
 
 class Records:
@@ -37,7 +38,10 @@ class Records:
 
     def __init__(self, path=None):
         if path is None:
-            data = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+            if MACOS:
+                data = Path.home() / "Library" / "Application Support"
+            else:
+                data = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
             path = data / "Bird Family" / "times.json"
         self.path = Path(path)
         self.times = {}
@@ -110,7 +114,8 @@ class CameraFeed:
             if camera is None:
                 continue
 
-            for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF):
+            backends = (cv2.CAP_AVFOUNDATION,) if MACOS else (cv2.CAP_DSHOW, cv2.CAP_MSMF)
+            for backend in backends:
                 capture = cv2.VideoCapture()
                 try:
                     if not capture.open(camera, backend):
@@ -140,7 +145,8 @@ class CameraFeed:
 
             with self.condition:
                 if previous == self.request:
-                    self.sample = (0.0, None, "Camera unavailable. Check Windows camera access or press C to switch.")
+                    settings = "macOS Camera settings" if MACOS else "Windows camera access"
+                    self.sample = (0.0, None, f"Check {settings} or press C to switch cameras.")
 
 
 def practice_frame(course=COURSES[0]):
@@ -470,13 +476,22 @@ def make_sounds():
 def run():
     pygame.display.init()
     pygame.font.init()
-    pygame.display.set_caption("Bird Family · The Way Home | Windows Edition")
+    edition = "macOS Edition" if MACOS else "Windows Edition"
+    pygame.display.set_caption(f"Bird Family · The Way Home | {edition}")
     display = pygame.display.set_mode((1280, 720), pygame.RESIZABLE)
     clock = pygame.time.Clock()
     demo = Demo()
-    if "--practice" in sys.argv:
-        demo.act("practice")
     try:
+        if "--smoke-test" in sys.argv:
+            for course in COURSES:
+                demo.act("menu")
+                demo.act("map:" + course.key)
+                demo.act("practice")
+                demo.draw(display)
+                pygame.display.flip()
+            return
+        if "--practice" in sys.argv:
+            demo.act("practice")
         running = True
         while running:
             dt = min(clock.tick(60) / 1000, 0.05)

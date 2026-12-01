@@ -1,0 +1,17 @@
+BIRD FAMILY | THE WAY HOME
+macOS Webcam AR
+
+1. Extract the ZIP, then open Bird Family.app on macOS 14 or newer.
+2. Pick Cedar Hollow, Riverbend, or Sunset Ridge. Click Practice to play right away.
+3. To use the live camera, print Print AR Marker.pdf on A4 at Actual Size (100%).
+   Click Play webcam AR and grant camera access when your Mac asks.
+4. Hold the whole marker in view, about 40-70 cm away. Turn it to move the AR course.
+5. Click chicks or steer with WASD or the arrow keys. Gather the flock and return
+   it to the glowing nest. Esc pauses. C switches cameras.
+
+If macOS asks for approval to open the app, see Apple's first-open instructions:
+https://support.apple.com/en-us/102445
+This build is ad-hoc signed and has not been notarized by Apple.
+
+To check camera access, open System Settings > Privacy & Security > Camera,
+enable Bird Family, and reopen it. Personal bests are saved locally.

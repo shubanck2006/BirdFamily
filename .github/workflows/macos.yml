@@ -1,0 +1,64 @@
+name: Build macOS webcam edition
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/macos.yml'
+      - 'windows_ar/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    defaults:
+      run:
+        working-directory: windows_ar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: windows_ar/requirements.txt
+      - name: Install packaging dependencies
+        run: python -m pip install --only-binary=:all: -r requirements.txt pyinstaller==6.22.3
+      - name: Build and verify app
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          python -m PyInstaller --noconfirm macos.spec
+          app="dist/Bird Family.app"
+          executable="$app/Contents/MacOS/BirdFamily-AR"
+          test "$(lipo -archs "$executable")" = "$EXPECTED_ARCH"
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$app/Contents/Info.plist"
+          codesign --verify --deep --strict "$app"
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$executable" --smoke-test
+      - name: Archive app with printable marker
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          folder="dist/Bird Family macOS"
+          mkdir "$folder"
+          ditto "dist/Bird Family.app" "$folder/Bird Family.app"
+          cp "assets/Print AR Marker.pdf" "$folder/"
+          cp "macOS START HERE.txt" "$folder/START HERE.txt"
+          ditto -c -k --keepParent "$folder" "dist/BirdFamily-macOS-$ARCH.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BirdFamily-macOS-${{ matrix.arch }}
+          path: windows_ar/dist/BirdFamily-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          compression-level: 0
