@@ -24,3 +24,5 @@ Thumbs.db
 __MACOSX/
 *.blend[0-9]
 __pycache__/
+/windows_ar/build/
+/windows_ar/dist/

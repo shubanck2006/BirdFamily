@@ -1,6 +1,6 @@
 # Bird Family · The Way Home
 
-Guide the mother bird, gather the chicks, and lead the flock back to its nest. The Windows Edition uses a laptop webcam and a printed marker to place the course on a real surface. The Unity project also contains a desktop meadow mission and an iOS room AR mission.
+Guide the mother bird, gather the chicks, and lead the flock back to its nest. The Windows and macOS editions use a laptop webcam and a printed marker to place the course on a real surface. The Unity project also contains a desktop meadow mission and an iOS room AR mission.
 
 ## Easiest Windows download
 
@@ -11,9 +11,15 @@ Guide the mother bird, gather the chicks, and lead the flock back to its nest. T
 
 Riverbend adds wind rings and six chicks. Sunset Ridge has seven roaming chicks. For printing, camera troubleshooting, or rebuilding the EXE, see the [Windows Edition guide](windows_ar/README.md).
 
+## Play on macOS
+
+1. Download the ZIP for [Apple Silicon](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-macOS-arm64.zip) or [Intel](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-macOS-x86_64.zip). Both builds require **macOS 14 or newer**. **Apple menu → About This Mac** shows your chip or processor.
+2. Extract the ZIP and open **Bird Family.app**. The same three courses and **Practice** mode are included. The app is ad-hoc signed and has not been notarized. If macOS prompts at first open, follow [Apple's instructions for opening downloaded apps](https://support.apple.com/en-us/102445).
+3. For **Play webcam AR**, allow camera access and use the included **Print AR Marker.pdf**. If you declined the camera request, open **System Settings → Privacy & Security → Camera** and allow Bird Family.
+
 ## Open the project for a presentation
 
-Get the **[Unity and Windows source ZIP](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-Unity-Project.zip)** or clone the repository.
+Get the **[full project source ZIP](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-Unity-Project.zip)** or clone the repository.
 
 ```powershell
 git clone https://github.com/shubanck2006/BirdFamily.git
@@ -31,6 +37,8 @@ You can also double-click **Showcase.cmd** in the extracted source folder. The f
 | [main.py](windows_ar/main.py) | How chick pickup changes the game state and how the nest completes the mission |
 
 Use `.\Showcase.cmd -GameOnly` for just the game or `.\Showcase.cmd -EditorsOnly` to open the editors with no game download. If Unity already has this project open, choose **Bird Family → Open Showcase Scene** in its menu. If your Unity Editor is in a custom location, set **BIRDFAMILY_UNITY_EXE** to its full path before launching. Missing editors are skipped.
+
+On macOS, run `./Showcase.command` from the source folder to open the same game and editor views. The first run downloads the app and later runs use it offline. Use `--game-only` or `--editors-only` to open those components separately. For a custom Unity install, set **BIRDFAMILY_UNITY_APP** to the full path of its Unity.app bundle.
 
 For the live demo, slowly turn the printed marker so the panel can see the course move with it, then collect the chicks and finish the mission. Use the editor windows to explain one specific piece of the project.
 

@@ -1,8 +1,12 @@
-# Bird Family on Windows
+# Bird Family webcam edition
 
 Bird Family uses the laptop webcam and a printed nest marker. The birds and nest are drawn in perspective on top of the live camera feed. Move or turn the marker while keeping it in view and the flock moves with it. The title screen has an animated flock and a course selector.
 
-## Run the portable demo
+## Run on macOS
+
+See the [macOS download and setup](../README.md#play-on-macos). It uses the same Python gameplay and printed marker as the Windows edition. To run from source, use Python 3.13 and allow camera access for your terminal if macOS asks. To build the Mac app on a Mac, run `python -m PyInstaller --noconfirm macos.spec` after installing the same dependencies and PyInstaller version below.
+
+## Run the portable Windows demo
 
 1. [Download the Windows Edition ZIP](https://github.com/shubanck2006/BirdFamily/releases/latest/download/BirdFamily-Windows-Edition.zip), extract it, and keep its files together.
 2. Open [**Print AR Marker.pdf**](assets/Print%20AR%20Marker.pdf) and print it on A4 at **Actual size** or **100%**. Leave the white border around the marker. Place the sheet on a well-lit desk.
@@ -21,7 +25,7 @@ If the camera is unavailable, close any app using it and check **Windows Setting
 
 ## Run from source
 
-From this folder, in a Python 3.13 environment on Windows:
+From this folder, in a Python 3.13 environment:
 
 ```powershell
 python -m pip install -r requirements.txt
